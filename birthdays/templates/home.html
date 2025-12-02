@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Birthday Dashboard</title>
+
+    <meta name="csrf-token" content="{{ csrf_token }}">
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+        h1 { color: #1c1a1aff; }
+        .section {
+            background: white;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 5px rgba(10, 9, 9, 0.1);
+        }
+        input, button {
+            padding: 8px;
+            margin: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            padding: 8px;
+            border: 1px solid #ddd;
+        }
+        th {
+            background: #5b5b5bff;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1> Birthday Management Dashboard</h1>
+
+    
+    <div class="section">
+        <h2>All Birthday Records</h2>
+        <button onclick="loadRecords()">Reload Records</button>
+        <table id="recordsTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>DOB</th>
+                    <th>Email</th>
+                    <th>Age</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    
+    <div class="section">
+        <h2>Add New Record</h2>
+
+        <input type="text" id="name" placeholder="Name"><br>
+        <input type="date" id="dob"><br>
+        <input type="email" id="email" placeholder="Email"><br>
+        <button onclick="addRecord()">Add</button>
+
+        <p id="addMessage" style="color: green;"></p>
+    </div>
+
+   
+    <div class="section">
+        <h2>Analytics</h2>
+        <button onclick="loadAnalytics()">Load Analytics</button>
+
+        <div id="analyticsResult"></div>
+    </div>
+
+  
+    <div class="section">
+        <h2>Monthly Birthday Count</h2>
+        <button onclick="loadMonthly()">Load Monthly Count</button>
+
+        <div id="monthlyResult"></div>
+    </div>
+
+  
+    <div class="section">
+        <h2>Upcoming Birthdays (Next 7 Days)</h2>
+        <button onclick="loadUpcoming()">Show Upcoming</button>
+
+        <div id="upcomingResult"></div>
+    </div>
+
+
+<script>
+   
+   
+function getCSRFToken() {
+    return document.querySelector('meta[name="csrf-token"]').getAttribute("content");
+}
+
+function loadRecords() {
+    fetch("/api/records")
+    .then(res => res.json())
+    .then(data => {
+        let tbody = document.querySelector("#recordsTable tbody");
+        tbody.innerHTML = "";
+
+        data.records.forEach(r => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${r.name}</td>
+                    <td>${r.dob}</td>
+                    <td>${r.email}</td>
+                    <td>${r.age}</td>
+                </tr>
+            `;
+        });
+    });
+}
+
+
+function addRecord() {
+    let formData = new FormData();
+    formData.append("name", document.getElementById("name").value);
+    formData.append("dob", document.getElementById("dob").value);
+    formData.append("email", document.getElementById("email").value);
+
+    fetch("/api/add", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCSRFToken()
+        },
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElemetById("addMessage").innerText = data.message || data.error;
+        loadrecords();
+    });
+}
+
+
+
+function loadAnalytics() {
+    fetch("/api/analytics")
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("analyticsResult").innerHTML = `
+            <p><b>Mean Age:</b> ${data.mean_age}</p>
+            <p><b>Median Age:</b> ${data.median_age}</p>
+            <p><b>Std Deviation:</b> ${data.std_dev}</p>
+            <p><b>Chi-Square p-value:</b> ${data.chi_square_p_value}</p>
+        `;
+    });
+}
+
+
+function loadMonthly() {
+    fetch("/api/monthly")
+    .then(res => res.json())
+    .then(data => {
+        let result = "<ul>";
+        for (let m in data.monthly_birthdays) {
+            result += `<li>Month ${m}: ${data.monthly_birthdays[m]} birthdays</li>`;
+        }
+        result += "</ul>";
+
+        document.getElementById("monthlyResult").innerHTML = result;
+    });
+}
+
+
+function loadUpcoming() {
+    fetch("/api/upcoming")
+    .then(res => res.json())
+    .then(data => {
+        let result = "<ul>";
+        data.upcoming_birthdays.forEach(r => {
+            result += `<li>${r.name} (in ${r.days_left} days) — ${r.dob}</li>`;
+        });
+        result += "</ul>";
+
+        document.getElementById("upcomingResult").innerHTML = result;
+    });
+}
+
+window.onload = loadRecords;
+
+</script>
+
+</body>
+</html>
