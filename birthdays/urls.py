@@ -8,4 +8,5 @@ urlpatterns = [
     path('api/analytics', views.analytics),
     path('api/monthly', views.monthly_count),
     path('api/upcoming', views.upcoming_birthdays),
+    path("api/delete", views.delete_record),
 ]

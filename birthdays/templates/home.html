@@ -118,6 +118,7 @@ function loadRecords() {
                     <td>${r.dob}</td>
                     <td>${r.email}</td>
                     <td>${r.age}</td>
+                     <td><button onclick="deleteRecord('${r.email}')">Delete</button></td>
                 </tr>
             `;
         });
@@ -145,6 +146,23 @@ function addRecord() {
     });
 }
 
+function deleteRecord(email) {
+    let formData = new FormData();
+    formData.append("email", email);
+
+    fetch("/api/delete", {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": getCSRFToken()
+        },
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message);
+        loadRecords();
+    });
+}
 
 
 function loadAnalytics() {

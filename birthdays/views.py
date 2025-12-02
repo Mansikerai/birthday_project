@@ -127,3 +127,17 @@ def upcoming_birthdays(request):
             })
 
     return JsonResponse({"upcoming_birthdays": upcoming})
+
+def delete_record(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST required"}, status=400)
+
+    email = request.POST.get("email")
+
+    df = load_csv()
+
+    df = df[df["email"] != email]   # remove row
+    save_csv(df)
+
+    return JsonResponse({"message": "Record deleted"})
+
